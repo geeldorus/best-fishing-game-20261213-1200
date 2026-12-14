@@ -4,11 +4,11 @@
 // respect, or enter it in the day's contest against six named rivals.
 
 import { FISH, RARITY_COLORS } from './data-fish.js';
-import { WATERS, hourBand } from './data-waters.js';
+import { WATERS, hourBand, tideFormAt } from './data-waters.js';
 import { ORDERS, FEATS, RIVALS, RIVAL_STATES } from './data-gear-orders.js';
 import {
-  G, play, equippedGear, creelCapacity, kitTier, freshnessMul, creelValue,
-  snatchChance, addLog, saveGame, startDay, weatherNow, codexCount,
+  G, play, equippedGear, creelCapacity, kitTier, freshnessMul, freshnessFor, creelValue,
+  snatchChance, snatchChanceFor, addLog, saveGame, startDay, weatherNow, codexCount,
 } from './state.js';
 import { clamp, pickWeighted, fmt } from './rng.js';
 import { sfx } from './audio-synth.js';
@@ -53,7 +53,7 @@ export function rollCatch(depth) {
   const sizeRoll = 0.72 + rng() * 0.65;               // small to trophy
   const kg = +(fish.kg * sizeRoll * sizeRoll).toFixed(2);
   const lenCm = Math.round(fish.lenCm * sizeRoll);
-  const value = Math.max(1, Math.round(fish.price * sizeRoll * WATERS[G.water].payMul));
+  const value = Math.max(1, Math.round(fish.price * sizeRoll * WATERS[G.water].payMul * tideFormAt(G.hour).pay));
   return { fishId: fish.id, name: fish.name, rarity: fish.rarity, kg, lenCm, value, depth, hour: G.hour };
 }
 
@@ -132,6 +132,22 @@ export function landFish() {
   spawnSplash(SCENE.x + 150, WATERLINE, 30, RARITY_COLORS[c.rarity]);
   addLog(`Landed a ${c.name}, ${c.kg} kg, worth ${fmt(c.value)}c (${fish.rarity}).`);
   checkFeats(); saveGame();
+}
+
+// The PLAN forecast for a landed fish, computed from live state: keeping
+// it grows the creel to count + 1 at the higher freshness multiplier, but
+// the next cast risks the ebb snatching the whole creel, so KEEP is an
+// expected value; SELL and BANK are certain money. Shown before deciding.
+export function planChoice(c) {
+  const countAfter = G.creel.length + 1;
+  const freshAfter = freshnessFor(countAfter);
+  const snatchAfter = snatchChanceFor(countAfter);
+  const keepGross = Math.round((G.creel.reduce((s, f) => s + f.value, 0) + c.value) * freshAfter);
+  return {
+    keepGross, freshAfter, snatchAfter,
+    keepEV: Math.round(keepGross * (1 - snatchAfter)),
+    sell: c.value, bank: creelValue(),
+  };
 }
 
 // The four-way priced choice on every landed fish.

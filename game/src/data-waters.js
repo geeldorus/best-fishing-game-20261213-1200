@@ -31,6 +31,23 @@ export const WEATHERS = [
   { name: 'Glass calm', bite: 0.9, rare: 1.5, icon: 'calm' },
 ];
 
+// Every water has four tide forms — dawn, noon, dusk and night — so the
+// catalogue is 16 waters x 4 forms = 64 water forms. A form is real, not
+// a label: it scales what a landed fish sells for and shifts how greedy
+// the ebb is, and the scene palette already follows the same bands.
+export const TIDE_FORMS = [
+  { id: 'dawn', label: 'DAWN', pay: 1.08, ebb: -0.01, note: 'first light, forgiving ebb' },
+  { id: 'noon', label: 'NOON', pay: 1.0, ebb: 0, note: 'honest prices, honest tide' },
+  { id: 'dusk', label: 'DUSK', pay: 1.15, ebb: 0.01, note: 'best bite, greedier ebb' },
+  { id: 'night', label: 'NIGHT', pay: 1.25, ebb: 0.02, note: 'moon prices, hungriest ebb' },
+];
+export const WATER_FORM_COUNT = WATERS.length * TIDE_FORMS.length; // 64
+
+export function tideFormAt(hour) {
+  const band = hourBand(hour);
+  return TIDE_FORMS.find((f) => f.id === (band === 'day' ? 'noon' : band));
+}
+
 export function hourBand(hour) {
   if (hour < 7.5) return 'dawn';
   if (hour < 17.5) return 'day';

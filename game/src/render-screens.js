@@ -54,13 +54,13 @@ export function drawShop(ctx) {
       : item.kind === 'bait' ? `bite x${item.bite.toFixed(2)} · rare x${item.rare.toFixed(2)}`
       : item.kind === 'lure' ? `rare x${item.rare.toFixed(2)} · bite x${item.bite.toFixed(2)}`
       : item.note;
-    text(ctx, `${stat} — ${item.note}`, x + 12, y + 29, 12, '#a8c4cc');
+    text(ctx, `${stat} — ${item.note}`, x + 12, y + 29, 12, '#c4dde2');
     const label = equipped ? 'EQUIPPED' : owned ? 'EQUIP' : `${fmt(item.cost)}c`;
     button(ctx, x + cw - 104, y + 9, 92, 36, label, () => ({ type: 'buy', item }),
       { fill: equipped ? '#3d6b4a' : owned ? '#26546a' : '#7a5a24', size: 13, disabled: equipped || (!owned && G.coins < item.cost) });
   });
   text(ctx, 'Gear changes the cast, the bite and the fight — not just the numbers. Creel, boots, lantern, charm and line stack.',
-    AREA.x + AREA.w / 2, AREA.y + AREA.h - 30, 13, '#a8c4cc', 'center');
+    AREA.x + AREA.w / 2, AREA.y + AREA.h - 30, 13, '#c4dde2', 'center');
 }
 
 export function drawCodex(ctx) {
@@ -81,16 +81,16 @@ export function drawCodex(ctx) {
     if (entry) {
       drawFish(ctx, fish, x + 44, y + 25, 66, 1, 1);
       text(ctx, fish.name, x + 86, y + 6, 13, '#e8f0ee', 'left', true);
-      text(ctx, `x${entry.count} · best ${entry.bestKg} kg`, x + 86, y + 25, 11.5, '#a8c4cc');
+      text(ctx, `x${entry.count} · best ${entry.bestKg} kg`, x + 86, y + 25, 11.5, '#c4dde2');
     } else {
       drawFish(ctx, { ...fish, body: '#1c3442', belly: '#1c3442', fin: '#162a36', tint: null }, x + 44, y + 25, 66, 1, 0.9);
-      text(ctx, '???', x + 86, y + 6, 13, '#7d97a0', 'left', true);
-      text(ctx, `${fish.rarity} · ${['shallow', 'mid', 'deep'][fish.depth]}`, x + 86, y + 25, 11.5, '#7d97a0');
+      text(ctx, '???', x + 86, y + 6, 13, '#a9c6cc', 'left', true);
+      text(ctx, `${fish.rarity} · ${['shallow', 'mid', 'deep'][fish.depth]}`, x + 86, y + 25, 11.5, '#a9c6cc');
     }
   });
   button(ctx, AREA.x + 20, AREA.y + AREA.h - 52, 110, 38, '< PREV', () => ({ type: 'codexPage', delta: -1 }), { size: 13, disabled: play.codexPage === 0 });
   text(ctx, `page ${play.codexPage + 1} of ${pages} — 32 species x 4 tide-variants (plain, Brine, Gilt, Moon)`,
-    AREA.x + AREA.w / 2, AREA.y + AREA.h - 42, 13, '#a8c4cc', 'center');
+    AREA.x + AREA.w / 2, AREA.y + AREA.h - 42, 13, '#c4dde2', 'center');
   button(ctx, AREA.x + AREA.w - 130, AREA.y + AREA.h - 52, 110, 38, 'NEXT >', () => ({ type: 'codexPage', delta: 1 }), { size: 13, disabled: play.codexPage >= pages - 1 });
 }
 
@@ -104,7 +104,7 @@ export function drawOrders(ctx) {
     wrapText(ctx, order.text, x + 14, y + 40, w - 28, 15, '#e8f0ee');
     const done = G.orderProgress[oid] || 0;
     bar(ctx, x + 14, y + 84, w - 28, 12, done / order.need, '#6fd3a7');
-    text(ctx, `${done} of ${order.need} banked · pays x${order.bonusMul} on matching fish`, x + 14, y + 104, 12, '#a8c4cc');
+    text(ctx, `${done} of ${order.need} banked · pays x${order.bonusMul} on matching fish`, x + 14, y + 104, 12, '#c4dde2');
   });
   // feats strip
   panel(ctx, AREA.x + 20, AREA.y + 214, AREA.w - 40, 92, `FEATS — ${G.featsDone.length} of 36`);
@@ -112,12 +112,12 @@ export function drawOrders(ctx) {
     const x = AREA.x + 36 + (i % 6) * 134;
     const y = AREA.y + 252 + Math.floor(i / 6) * 20;
     const done = G.featsDone.includes(feat.id);
-    text(ctx, `${done ? '★' : '☆'} ${feat.name}`, x, y, 11, done ? '#f2c14e' : '#7d97a0');
+    text(ctx, `${done ? '★' : '☆'} ${feat.name}`, x, y, 11, done ? '#f2c14e' : '#a9c6cc');
   });
   // day log
   panel(ctx, AREA.x + 20, AREA.y + 320, AREA.w - 40, 216, 'THE LEDGER — what the day was worth');
   const lines = G.log.slice(0, 9);
-  if (lines.length === 0) text(ctx, 'No entries yet. Cast, land, and decide: bank it or fish the ebb.', AREA.x + 36, AREA.y + 356, 14, '#a8c4cc');
+  if (lines.length === 0) text(ctx, 'No entries yet. Cast, land, and decide: bank it or fish the ebb.', AREA.x + 36, AREA.y + 356, 14, '#c4dde2');
   lines.forEach((entry, i) => {
     const hh = String(Math.floor(entry.hour)).padStart(2, '0');
     const mm = String(Math.floor((entry.hour % 1) * 60)).padStart(2, '0');

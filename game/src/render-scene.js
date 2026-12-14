@@ -3,14 +3,19 @@
 // palette and pattern so a Gilt Koi reads differently from a plain Perch.
 
 import { FISH, RARITY_COLORS } from './data-fish.js';
-import { WATERS, hourBand } from './data-waters.js';
-import { G, play } from './state.js';
+import { WATERS, hourBand, tideFormAt } from './data-waters.js';
+import { RIVALS } from './data-gear-orders.js';
+import { G, play, freshnessMul, creelValue, snatchChance } from './state.js';
+import { fmt } from './rng.js';
 import { SCENE, WATERLINE } from './engine.js';
 import { clamp, lerp } from './rng.js';
 
 export function panel(ctx, x, y, w, h, title) {
   ctx.save();
-  ctx.fillStyle = 'rgba(10,32,42,0.88)';
+  const pg = ctx.createLinearGradient(x, y, x, y + h);
+  pg.addColorStop(0, 'rgba(43,101,112,0.96)');
+  pg.addColorStop(1, 'rgba(28,72,84,0.96)');
+  ctx.fillStyle = pg;
   ctx.strokeStyle = 'rgba(242,193,78,0.55)';
   ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill(); ctx.stroke();
@@ -134,6 +139,47 @@ export function drawFish(ctx, fish, x, y, len, flip = 1, alpha = 1) {
     }
   }
   ctx.restore();
+  // detail layer over every pattern: overlapping scale arcs, a lateral
+  // line, a pectoral fin, tail rays and a wet highlight, so the trophy
+  // fish reads as a fish and not a flat silhouette
+  if (len > 54) {
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, 0, len * 0.46, h * 0.5, 0, 0, 6.29); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1.3;
+    const sr = len * 0.055;
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 9; col++) {
+        const sx = -len * 0.36 + col * sr * 1.55 + (row % 2) * sr * 0.75;
+        const sy = -h * 0.3 + row * h * 0.2;
+        ctx.beginPath(); ctx.arc(sx, sy, sr, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      }
+    }
+    ctx.strokeStyle = 'rgba(16,34,43,0.3)'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.42, h * 0.02);
+    ctx.quadraticCurveTo(0, -h * 0.08, len * 0.44, h * 0.04);
+    ctx.stroke();
+    const shine = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.1);
+    shine.addColorStop(0, 'rgba(255,255,255,0.4)'); shine.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = shine;
+    ctx.beginPath(); ctx.ellipse(-len * 0.02, -h * 0.26, len * 0.36, h * 0.2, -0.08, 0, 6.29); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = fish.fin; ctx.globalAlpha = alpha * 0.85;
+    ctx.beginPath();
+    ctx.moveTo(len * 0.16, h * 0.14);
+    ctx.quadraticCurveTo(len * 0.02, h * 0.52, -len * 0.12, h * 0.5);
+    ctx.quadraticCurveTo(len * 0.04, h * 0.3, len * 0.16, h * 0.14);
+    ctx.fill(); ctx.globalAlpha = alpha;
+    ctx.strokeStyle = 'rgba(16,34,43,0.35)'; ctx.lineWidth = 1.4;
+    for (const fy of [-0.5, -0.25, 0, 0.25, 0.5]) {
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.42, 0);
+      ctx.lineTo(-len * 0.6, h * fy * 1.25);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(16,34,43,0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(len * 0.47, h * 0.1, len * 0.045, 0.4, 2.4); ctx.stroke();
+  }
   // eye + gill
   ctx.fillStyle = '#10222b';
   ctx.beginPath(); ctx.arc(len * 0.34, -h * 0.14, Math.max(2, len * 0.028), 0, 6.29); ctx.fill();
@@ -301,6 +347,7 @@ export function drawScene(ctx) {
   }
   drawDockAndAngler(ctx);
   drawLineAndBobber(ctx);
+  drawWorldTags(ctx);
   // splash particles
   for (const p of play.particles) {
     ctx.fillStyle = p.colour;
@@ -443,6 +490,40 @@ function drawLineAndBobber(ctx) {
     ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(bx, by - 6, 26, -Math.PI / 2, -Math.PI / 2 + frac * 6.29); ctx.stroke();
     text(ctx, 'STRIKE!', bx, by - 62, 24, '#ff6b57', 'center', true);
+  }
+}
+
+// State labels pinned to the world itself — water and tide form over the
+// hills, creel freshness by the dock, contest leader by the lighthouse —
+// so the picture carries its numbers, not just the sidebars.
+function pillTag(ctx, x, y, str, colour = '#ffe9a8') {
+  ctx.save();
+  ctx.font = 'bold 12.5px Georgia, serif';
+  const w = ctx.measureText(str).width + 18;
+  ctx.fillStyle = 'rgba(16,48,58,0.82)';
+  ctx.strokeStyle = 'rgba(242,193,78,0.75)'; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.roundRect(x, y, w, 23, 11); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = colour; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(str, x + 9, y + 12);
+  ctx.restore();
+  return w;
+}
+
+function drawWorldTags(ctx) {
+  const { x, y, w } = SCENE;
+  const water = WATERS[G.water];
+  const form = tideFormAt(G.hour);
+  const risk = Math.round(snatchChance() * 100);
+  pillTag(ctx, x + 12, y + 10,
+    `${water.name.toUpperCase()} · ${form.label} FORM · pay x${form.pay.toFixed(2)} · ebb-snatch ${risk}%/cast`);
+  const leader = G.rivals.reduce((best, r, i) => (r.score > best.score ? { score: r.score, name: RIVALS[i].name } : best),
+    { score: G.contestBest, name: 'YOU' });
+  const leaderText = `LEADER ${leader.name} ${fmt(leader.score)}`;
+  ctx.font = 'bold 12.5px Georgia, serif';
+  pillTag(ctx, x + w - ctx.measureText(leaderText).width - 30, y + 10, leaderText, '#ffd9a8');
+  if (G.creel.length > 0) {
+    pillTag(ctx, x + 62, WATERLINE - 92,
+      `CREEL fresh x${freshnessMul().toFixed(2)} · worth ${fmt(creelValue())}c`, '#b8f0cd');
   }
 }
 

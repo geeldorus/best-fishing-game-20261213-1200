@@ -3,7 +3,7 @@
 // screenshot and the real game show the same numbers.
 
 import { FISH } from './data-fish.js';
-import { WATERS, WEATHERS } from './data-waters.js';
+import { WATERS, WEATHERS, tideFormAt } from './data-waters.js';
 import { GEAR, ORDERS, RIVALS } from './data-gear-orders.js';
 import { makeRng } from './rng.js';
 
@@ -74,11 +74,16 @@ export function freshnessMul() { return 1 + Math.max(0, G.creel.length - 1) * 0.
 export function creelValue() {
   return Math.round(G.creel.reduce((s, f) => s + f.value, 0) * freshnessMul());
 }
-export function snatchChance() {
-  if (G.creel.length === 0) return 0;
-  const base = WATERS[G.water].snatch + G.creel.length * 0.025;
+// Ebb-snatch probability for a creel of `count` fish in the current
+// water and tide form; snatchChance() is the live creel's number, and
+// the PLAN forecast asks for count + 1 before you commit to keeping.
+export function snatchChanceFor(count) {
+  if (count === 0) return 0;
+  const base = WATERS[G.water].snatch + count * 0.025 + tideFormAt(G.hour).ebb;
   return Math.max(0.01, base - kitTier('boots') * 0.02);
 }
+export function snatchChance() { return snatchChanceFor(G.creel.length); }
+export function freshnessFor(count) { return 1 + Math.max(0, count - 1) * 0.12; }
 
 export function addLog(text) {
   G.log.unshift({ day: G.day, hour: G.hour, text });
