@@ -16,8 +16,10 @@ or fish the ebb and lose it. That carry-or-bank decision is the game.
 
 - **128 fish** — 32 species × 4 tide-variants (plain, Brine, Gilt, Moon),
   each with its own silhouette, pattern, temperament, depth band and hours
-- **16 named waters** from the Millpond to Leviathan Deep, each with its
-  own palette, pay multiplier and ebb temper
+- **64 water forms** — 16 named waters from the Millpond to Leviathan
+  Deep, each in 4 tide forms (dawn, noon, dusk, night) that really move
+  the pay multiplier and the ebb's greed, on top of each water's own
+  palette and temper
 - **144 orders** from 12 buyers, **52 gear items** (10 rods, 14 baits,
   12 lures, 16 kit upgrades), **36 feats**, a 120-entry day log
 - **6 named rival anglers** with readable states racing you in the daily
@@ -25,8 +27,11 @@ or fish the ebb and lose it. That carry-or-bank decision is the game.
 - Cast power and depth choice, a strike window on the bite, and a
   tension fight: hold to reel in the green, ease off when the fish runs,
   leaps or sulks — strain snaps the line, slack shakes the hook
-- Every landed fish is a priced four-way choice: **sell now, keep in the
-  creel, enter the contest, or release for respect**
+- Every landed fish is a priced four-way choice — **sell now, keep in
+  the creel, enter the contest, or release for respect** — with a PLAN
+  forecast line computed from live state: KEEP's expected value at the
+  grown freshness multiplier against the ebb-snatch probability, versus
+  SELL and BANK CREEL as certain money
 - Code-drawn art and WebAudio synthesis only; no network, no build step.
   Progress saves to localStorage.
 
